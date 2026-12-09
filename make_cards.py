@@ -48,8 +48,12 @@ def font(weight, size):
     size = max(10, int(size))
     key = (weight, size)
     if key not in _font_cache:
-        for d in FONT_DIRS:
-            p = os.path.join(d, f"NotoSansCJK-{weight}.ttc")
+        # 環境によっては Medium などの太さが入っていないので、近い太さで代用する
+        fallbacks = {"Medium": ["Medium", "Bold", "Regular"], "Black": ["Black", "Bold"],
+                     "Light": ["Light", "DemiLight", "Regular"], "DemiLight": ["DemiLight", "Regular"]}
+        cands = [os.path.join(d, f"NotoSansCJK-{w}.ttc")
+                 for w in fallbacks.get(weight, [weight, "Regular"]) for d in FONT_DIRS]
+        for p in cands:
             if os.path.exists(p):
                 _font_cache[key] = ImageFont.truetype(p, size, index=0)  # index 0 = JP
                 break
