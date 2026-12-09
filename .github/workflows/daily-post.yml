@@ -1,0 +1,67 @@
+name: 毎朝の自動投稿
+
+on:
+  schedule:
+    - cron: "30 22 * * *"   # 毎朝 7:30（日本時間）。GitHubの混雑で数分〜数十分遅れることがあります
+  workflow_dispatch:         # 「Run workflow」ボタンで手動実行
+    inputs:
+      date:
+        description: "投稿する日付（例 2026-12-01）。空欄なら今日"
+        required: false
+      dry_run:
+        description: "テスト実行（true＝投稿しない）"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write            # 投稿記録（posted_log.csv）を保存するため
+
+concurrency:
+  group: daily-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      - name: 投稿
+        env:
+          POST_DATE: ${{ inputs.date }}
+          # 手動実行は入力値、毎朝の実行はリポジトリ変数 DRY_RUN（未設定なら true＝投稿しない）
+          DRY_RUN: ${{ inputs.dry_run || vars.DRY_RUN || 'true' }}
+          PAGES_BASE_URL: ${{ vars.PAGES_BASE_URL }}
+          IG_API_VERSION: ${{ vars.IG_API_VERSION }}
+          X_LEARNER_API_KEY: ${{ secrets.X_LEARNER_API_KEY }}
+          X_LEARNER_API_SECRET: ${{ secrets.X_LEARNER_API_SECRET }}
+          X_LEARNER_ACCESS_TOKEN: ${{ secrets.X_LEARNER_ACCESS_TOKEN }}
+          X_LEARNER_ACCESS_SECRET: ${{ secrets.X_LEARNER_ACCESS_SECRET }}
+          X_TEACHER_API_KEY: ${{ secrets.X_TEACHER_API_KEY }}
+          X_TEACHER_API_SECRET: ${{ secrets.X_TEACHER_API_SECRET }}
+          X_TEACHER_ACCESS_TOKEN: ${{ secrets.X_TEACHER_ACCESS_TOKEN }}
+          X_TEACHER_ACCESS_SECRET: ${{ secrets.X_TEACHER_ACCESS_SECRET }}
+          THREADS_LEARNER_USER_ID: ${{ secrets.THREADS_LEARNER_USER_ID }}
+          THREADS_LEARNER_TOKEN: ${{ secrets.THREADS_LEARNER_TOKEN }}
+          THREADS_TEACHER_USER_ID: ${{ secrets.THREADS_TEACHER_USER_ID }}
+          THREADS_TEACHER_TOKEN: ${{ secrets.THREADS_TEACHER_TOKEN }}
+          IG_LEARNER_USER_ID: ${{ secrets.IG_LEARNER_USER_ID }}
+          IG_LEARNER_TOKEN: ${{ secrets.IG_LEARNER_TOKEN }}
+          IG_TEACHER_USER_ID: ${{ secrets.IG_TEACHER_USER_ID }}
+          IG_TEACHER_TOKEN: ${{ secrets.IG_TEACHER_TOKEN }}
+        run: python post.py
+
+      - name: 投稿記録を保存
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain posted_log.csv)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add posted_log.csv
+            git commit -m "投稿記録を更新"
+            git push
+          fi
