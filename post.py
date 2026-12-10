@@ -137,13 +137,15 @@ def post_instagram(row, prefix):
         caption += "\n\n▶ リンクはプロフィールから"  # Instagramの本文のURLは押せないため
     if DRY_RUN:
         return "dry", f"[画像] {image_url}\n{caption}"
-    base = f"https://graph.instagram.com/{IG_API_VERSION}/{uid}"
+    # IGAA… は Instagram ログインのトークン、EAA… はシステムユーザーなど Facebook 系のトークン
+    host = "graph.facebook.com" if token.startswith("EAA") else "graph.instagram.com"
+    base = f"https://{host}/{IG_API_VERSION}/{uid}"
     r = requests.post(f"{base}/media", timeout=TIMEOUT,
                       params={"image_url": image_url, "caption": caption, "access_token": token})
     r.raise_for_status()
     creation_id = r.json()["id"]
     for _ in range(10):  # 画像の取り込みが終わるのを待つ
-        s = requests.get(f"https://graph.instagram.com/{IG_API_VERSION}/{creation_id}", timeout=TIMEOUT,
+        s = requests.get(f"https://{host}/{IG_API_VERSION}/{creation_id}", timeout=TIMEOUT,
                          params={"fields": "status_code", "access_token": token}).json()
         if s.get("status_code") == "FINISHED":
             break
