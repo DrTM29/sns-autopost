@@ -1,8 +1,12 @@
 name: 毎朝の自動投稿
 
 on:
+  # 毎朝 7:30（日本時間）。GitHub が混んでいると遅れたり飛ばされたりするので、
+  # 9:30 と 12:00 にも予備で動かします。すでに投稿済みなら何もしません（二重投稿しません）。
   schedule:
-    - cron: "30 22 * * *"   # 毎朝 7:30（日本時間）。GitHubの混雑で数分〜数十分遅れることがあります
+    - cron: "30 22 * * *"   # 7:30
+    - cron: "30 0 * * *"    # 9:30（予備）
+    - cron: "0 3 * * *"     # 12:00（予備）
   workflow_dispatch:         # 「Run workflow」ボタンで手動実行
     inputs:
       date:
@@ -17,12 +21,13 @@ permissions:
   contents: write            # 投稿記録（posted_log.csv）を保存するため
 
 concurrency:
-  group: daily-post
+  group: daily-post-v2
   cancel-in-progress: false
 
 jobs:
   post:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,5 +68,6 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add posted_log.csv
             git commit -m "投稿記録を更新"
+            git pull --rebase origin main
             git push
           fi
