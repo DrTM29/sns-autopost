@@ -54,7 +54,7 @@ FORM_URL = os.getenv("FORM_URL") or "https://forms.gle/xjX1qKXrLbKNLM6T7"
 # 学習者向けの Threads / Instagram の本文に毎回付ける案内（GitHub の変数 CTA_LEARNER で変えられます）
 # 「{申込先}」の部分は、Threads ではフォームのリンク、Instagram では「プロフィールのリンク」になります。
 CTA_LEARNER = os.getenv("CTA_LEARNER") or (
-    "▶ Dr. M の英語個別指導・家庭教師（オンライン／対面）受付中。"
+    "▶ 博士（心理言語学）Dr. M の英語個別指導・家庭教師（オンライン／対面）受付中。"
     "初回相談はオンラインで。お申し込みは{申込先}"
 )
 PROFILE_TEXT = "プロフィールのリンク（Googleフォーム）から"
